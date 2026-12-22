@@ -60,7 +60,41 @@ const aiChatEnabled = import.meta.env.PUBLIC_AI_CHAT_ENABLED !== 'false';
       gtag('config', 'G-HG5NEEE2Y6');
       gtag('config', 'AW-18401059514');
 
-      // Report clicks on any telephone link as a secondary Google Ads conversion.
+      // Google Ads website-call forwarding: replace Scott's display number
+      // and dialer links only when Google supplies a forwarding number.
+      function applyPhoneForwarding(formattedNumber, mobileNumber) {
+        if (typeof formattedNumber !== 'string' || !formattedNumber.trim() ||
+            typeof mobileNumber !== 'string' || !/^\+?\d{10,15}$/.test(mobileNumber)) return;
+
+        function replacePhoneNumber() {
+          document.querySelectorAll('a[href="tel:+12087161240"]').forEach(function (link) {
+            link.setAttribute('href', 'tel:' + mobileNumber);
+          });
+
+          // Preserve button icons, text prefixes, structured data and other numbers.
+          var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            var node = walker.currentNode;
+            if (node.parentElement && node.parentElement.closest('script, style, noscript, textarea, code, pre')) continue;
+            if (node.nodeValue.indexOf('208.716.1240') !== -1) {
+              node.nodeValue = node.nodeValue.split('208.716.1240').join(formattedNumber);
+            }
+          }
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', replacePhoneNumber, { once: true });
+        } else {
+          replacePhoneNumber();
+        }
+      }
+
+      gtag('config', 'AW-18401059514/gkKKCPyH6dEdELrFp8ZE', {
+        'phone_conversion_number': '208.716.1240',
+        'phone_conversion_callback': applyPhoneForwarding
+      });
+
+      // Preserve the existing Google Ads phone-link click conversion.
       // Wait briefly for the event callback, then continue to the phone dialer.
       function gtag_report_phone_click(url) {
         var navigated = false;
